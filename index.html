@@ -63,6 +63,9 @@ footer{margin-top:40px;color:var(--muted);font-size:.85rem}
 // ⚠️ Backend deploy করার পর এখানে তার URL বসান (শেষে / দেবেন না)
 const API_BASE = "https://fvz.onrender.com";
 
+// পেজ খুললেই সার্ভারকে জাগিয়ে রাখে (Render ফ্রি প্ল্যানের ঘুম কমায়)
+try{ fetch(API_BASE + "/").catch(()=>{}); }catch(_){}
+
 const $ = id => document.getElementById(id);
 const url = $("url"), go = $("go"), msg = $("msg"), result = $("result");
 
@@ -77,7 +80,10 @@ async function run(){
   say("ভিডিও খোঁজা হচ্ছে… প্রথমবার ৩০ সেকেন্ড পর্যন্ত লাগতে পারে।");
   try{
     const r = await fetch(API_BASE + "/api/info?url=" + encodeURIComponent(link));
-    const d = await r.json();
+    const raw = await r.text();
+    let d;
+    try{ d = JSON.parse(raw); }
+    catch(_){ throw new Error("সার্ভার ঠিক উত্তর দিচ্ছে না। API_BASE-এ Render-এর সঠিক URL দেওয়া আছে কিনা দেখুন।"); }
     if(!r.ok) throw new Error(d.error || "কিছু একটা সমস্যা হয়েছে।");
     $("thumb").src = d.thumbnail || ""; $("thumb").alt = d.title || "ভিডিও থাম্বনেইল";
     $("title").textContent = d.title || "TikTok ভিডিও";
