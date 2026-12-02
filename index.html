@@ -57,7 +57,7 @@
     .result-section{margin-top:20px;animation:rise .5s ease}
     .result-grid{display:grid;grid-template-columns:38% 1fr;gap:16px;align-items:start}
     .btn-col{display:flex;flex-direction:column;justify-content:center;min-width:0}
-    .vid-title{font-size:1.05rem;font-weight:700;line-height:1.35;margin-bottom:6px;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;word-break:break-word}
+    .vid-title{font-size:1.05rem;font-weight:700;line-height:1.45;margin-bottom:8px;display:block;white-space:normal;overflow:visible;word-break:break-word}
     .vid-author{font-size:.82rem;color:var(--mut);margin-bottom:14px}
     #media-list .media-btn:last-child{margin-bottom:0}
     .img-grid{margin-top:14px}
@@ -310,8 +310,19 @@
         const meta = data.info || data.meta || data.metadata || data.data || {};
         const vTitle = pick(data, ['title','video_title','caption','desc','description','name']) || pick(meta, ['title','video_title','caption','desc','description']);
         const vAuthor = pick(data, ['author','uploader','uploader_name','channel','username','nickname']) || pick(meta, ['author','uploader','channel','username','nickname']);
+        const avatar = pick(data, ['profile_image','avatar','uploader_thumbnail','channel_thumbnail','author_thumbnail']) || pick(meta, ['profile_image','avatar','uploader_thumbnail','channel_thumbnail','author_thumbnail']);
+        const showCount = (el, label, value) => {
+          if (value !== null && value !== undefined && value !== '' && Number.isFinite(Number(value))) {
+            el.textContent = label + ' ' + Number(value).toLocaleString();
+            el.style.display = 'inline';
+          }
+        };
         if (vTitle) { titleEl.textContent = vTitle; titleEl.style.display = 'block'; }
-        if (vAuthor) { authorEl.textContent = '@' + vAuthor.replace(/^@/, ''); authorEl.style.display = 'block'; }
+        if (vAuthor) { authorEl.textContent = vAuthor.startsWith('@') ? vAuthor : '@' + vAuthor; authorEl.style.display = 'block'; }
+        if (avatar) { avatarEl.src = avatar; avatarEl.style.display = 'block'; }
+        showCount(statLikes, '♥', data.like_count ?? meta.like_count);
+        showCount(statComments, '▢', data.comment_count ?? meta.comment_count);
+        showCount(statViews, '▶', data.view_count ?? meta.view_count);
 
         const files = data.files || [];
         const directLink = data.direct_link;
