@@ -58,6 +58,14 @@ def process_video(task_id: str, url: str):
         )
         thumbnail = info.get("thumbnail") or ""
         description = info.get("description") or ""
+        # Optional engagement/profile fields: shown only when the extractor provides them.
+        profile_image = (
+            info.get("uploader_thumbnail") or info.get("channel_thumbnail")
+            or info.get("author_thumbnail") or info.get("avatar") or ""
+        )
+        like_count = info.get("like_count")
+        comment_count = info.get("comment_count")
+        view_count = info.get("view_count")
 
         candidates = list(MEDIA_DIR.glob(f"{task_id}.*"))
         candidates = [p for p in candidates if p.is_file() and p.suffix.lower() not in {".part", ".ytdl"}]
@@ -72,6 +80,10 @@ def process_video(task_id: str, url: str):
             "uploader": author,
             "thumbnail": thumbnail,
             "description": description,
+            "profile_image": profile_image,
+            "like_count": like_count,
+            "comment_count": comment_count,
+            "view_count": view_count,
             "files": [{
                 "name": video_path.name,
                 "link": f"/api/media/{video_path.name}"
