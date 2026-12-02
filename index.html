@@ -1,102 +1,405 @@
 <!DOCTYPE html>
-<html lang="bn">
+<html lang="en">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>TikTok Video Downloader</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@500;700;800&family=Hind+Siliguri:wght@400;500;600&display=swap" rel="stylesheet">
-<style>
-:root{--bg:#eef1f7;--ink:#14213d;--muted:#5b6784;--card:#fff;--line:#d5dbea;--accent:#ff4d6d;--accent-ink:#fff}
-@media (prefers-color-scheme:dark){:root{--bg:#0e1424;--ink:#eef1f7;--muted:#9aa6c4;--card:#172038;--line:#2a3558}}
-*{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--ink);font:400 17px/1.6 "Hind Siliguri",system-ui,sans-serif;min-height:100vh}
-main{max-width:620px;margin:0 auto;padding:56px 20px}
-h1{font:800 clamp(2rem,7vw,3rem)/1.05 "Bricolage Grotesque",sans-serif;margin:0 0 10px;letter-spacing:-.02em}
-.sub{color:var(--muted);margin:0 0 28px}
-.row{display:flex;gap:10px;flex-wrap:wrap}
-input{flex:1 1 260px;padding:14px 16px;border:2px solid var(--line);border-radius:12px;background:var(--card);color:var(--ink);font:inherit}
-input:focus{outline:3px solid var(--accent);outline-offset:1px;border-color:transparent}
-button,.btn{padding:14px 22px;border:0;border-radius:12px;background:var(--accent);color:var(--accent-ink);font:600 1rem "Hind Siliguri",sans-serif;cursor:pointer;text-decoration:none;display:inline-block}
-button:disabled{opacity:.6;cursor:wait}
-button:focus-visible,.btn:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
-.btn.alt{background:transparent;color:var(--ink);border:2px solid var(--line)}
-#msg{min-height:1.6em;margin:14px 0 0;color:var(--muted)}
-#msg.err{color:var(--accent)}
-#result{display:none;margin-top:22px;background:var(--card);border:1px solid var(--line);border-radius:16px;overflow:hidden}
-#result.show{display:block}
-#thumb{width:100%;max-height:340px;object-fit:cover;display:block;background:var(--line)}
-.info{padding:18px}
-.info h2{margin:0 0 4px;font-size:1.05rem;font-weight:600}
-.info p{margin:0 0 16px;color:var(--muted);font-size:.95rem}
-.actions{display:flex;gap:10px;flex-wrap:wrap}
-footer{margin-top:40px;color:var(--muted);font-size:.85rem}
-</style>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="referrer" content="no-referrer">
+  <title>AB PLAY DN</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    :root{--bg:#07080f;--glass:rgba(255,255,255,.055);--line:rgba(255,255,255,.12);--txt:#f3f4fa;--mut:#9aa0ba;--a:#ff3d6e;--a2:#ff8a3d;--a3:#8b5cff}
+    *{margin:0;padding:0;box-sizing:border-box}
+    body{font-family:'Poppins',system-ui,sans-serif;background:var(--bg);color:var(--txt);min-height:100vh;display:flex;align-items:center;justify-content:center;padding:28px 16px;overflow-x:hidden;position:relative}
+    /* glowing orbs */
+    body::before,body::after{content:"";position:fixed;width:420px;height:420px;border-radius:50%;filter:blur(90px);opacity:.45;z-index:0;pointer-events:none;animation:float 14s ease-in-out infinite}
+    body::before{background:var(--a);top:-120px;left:-100px}
+    body::after{background:var(--a3);bottom:-140px;right:-100px;animation-delay:-7s}
+    @keyframes float{0%,100%{transform:translate(0,0)}50%{transform:translate(50px,40px)}}
+    .wrap{position:relative;z-index:1;width:100%;max-width:680px}
+    .head{text-align:center;margin-bottom:28px}
+    .badge{display:inline-flex;align-items:center;gap:8px;padding:6px 14px;border-radius:99px;background:var(--glass);border:1px solid var(--line);font-size:.75rem;color:var(--mut);margin-bottom:16px;backdrop-filter:blur(10px)}
+    .badge i{width:7px;height:7px;border-radius:50%;background:#2ee59d;box-shadow:0 0 10px #2ee59d;animation:pulse 1.6s infinite}
+    @keyframes pulse{50%{opacity:.35}}
+    .head h1{font-size:2.3rem;font-weight:800;letter-spacing:2px;line-height:1.1}
+    .head h1 span{background:linear-gradient(135deg,var(--a),var(--a2));-webkit-background-clip:text;background-clip:text;color:transparent}
+    .head p{color:var(--mut);margin-top:10px;font-size:.95rem}
+    .card{background:var(--glass);border:1px solid var(--line);border-radius:24px;padding:22px;backdrop-filter:blur(22px);-webkit-backdrop-filter:blur(22px);box-shadow:0 30px 80px rgba(0,0,0,.5),inset 0 1px 0 rgba(255,255,255,.08)}
+    .input-wrap{position:relative;margin-bottom:14px}
+    .input-wrap svg{position:absolute;left:16px;top:50%;transform:translateY(-50%);width:20px;height:20px;color:var(--mut);pointer-events:none;transition:.2s}
+    .url-input{width:100%;padding:17px 96px 17px 48px;border-radius:14px;border:1px solid var(--line);background:rgba(0,0,0,.35);color:var(--txt);font:inherit;font-size:.98rem;outline:none;transition:.25s}
+    .paste-btn{position:absolute;right:8px;top:50%;transform:translateY(-50%);padding:9px 14px;border:1px solid var(--line);border-radius:10px;background:rgba(255,255,255,.08);color:var(--txt);font:inherit;font-size:.72rem;font-weight:700;letter-spacing:1px;cursor:pointer;transition:.2s}
+    .paste-btn:hover{background:linear-gradient(135deg,var(--a),var(--a2));border-color:transparent}
+    .paste-btn:active{transform:translateY(-50%) scale(.95)}
+    .url-input::placeholder{color:#666b85}
+    .url-input:focus{border-color:var(--a);box-shadow:0 0 0 4px rgba(255,61,110,.18)}
+    .input-wrap:focus-within svg{color:var(--a)}
+    .dl-btn{position:relative;width:100%;display:flex;align-items:center;justify-content:center;gap:10px;padding:16px;border:0;border-radius:14px;font:inherit;font-size:1.05rem;font-weight:600;color:#fff;cursor:pointer;overflow:hidden;background:linear-gradient(135deg,var(--a),var(--a2));box-shadow:0 12px 30px rgba(255,61,110,.35);transition:.25s}
+    .dl-btn svg{width:20px;height:20px}
+    .dl-btn::before{content:"";position:absolute;top:0;left:-80%;width:50%;height:100%;background:linear-gradient(90deg,transparent,rgba(255,255,255,.35),transparent);transform:skewX(-20deg);transition:.6s}
+    .dl-btn:hover::before{left:130%}
+    .dl-btn:hover{transform:translateY(-2px);box-shadow:0 16px 38px rgba(255,61,110,.5)}
+    .dl-btn:active{transform:scale(.98)}
+    .dl-btn:disabled{opacity:.55;cursor:not-allowed;transform:none}
+    .status-box{margin-top:18px;border-radius:14px;padding:16px;font-size:.9rem}
+    .loading-card{flex-direction:row;align-items:center;gap:14px;background:rgba(0,0,0,.3);border:1px solid var(--line);position:relative;overflow:hidden;flex-wrap:wrap}
+    .spinner{width:38px;height:38px;border-radius:50%;border:3px solid rgba(255,255,255,.12);border-top-color:var(--a);border-right-color:var(--a2);animation:spin .9s linear infinite;flex:none}
+    @keyframes spin{to{transform:rotate(360deg)}}
+    .loader-info{display:flex;flex-direction:column;gap:3px;min-width:0;flex:1}
+    #loader-pill-text{align-self:flex-start;font-size:.65rem;font-weight:700;letter-spacing:1.5px;color:var(--a);background:rgba(255,61,110,.14);padding:2px 10px;border-radius:99px}
+    #loader-phase-tag{position:absolute;top:12px;right:14px;font-size:.6rem;color:var(--mut);letter-spacing:1.5px}
+    #loader-title{font-size:1rem;font-weight:600}
+    #loader-status-msg{color:var(--mut);font-size:.8rem}
+    .status-pill{color:var(--a2);font-weight:600}
+    .loading-card::after{content:"";position:absolute;left:0;bottom:0;height:3px;width:40%;background:linear-gradient(90deg,var(--a),var(--a2));animation:slide 1.3s ease-in-out infinite}
+    @keyframes slide{0%{left:-40%}100%{left:100%}}
+    .error{background:rgba(255,70,70,.1);border:1px solid rgba(255,70,70,.35);color:#ff9a9a;align-items:center}
+    .result-section{margin-top:20px;animation:rise .5s ease}
+    .result-grid{display:grid;grid-template-columns:38% 1fr;gap:16px;align-items:start}
+    .btn-col{display:flex;flex-direction:column;justify-content:center;min-width:0}
+    .vid-title{font-size:1.05rem;font-weight:700;line-height:1.35;margin-bottom:6px;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;word-break:break-word}
+    .vid-author{font-size:.82rem;color:var(--mut);margin-bottom:14px}
+    #media-list .media-btn:last-child{margin-bottom:0}
+    .img-grid{margin-top:14px}
+    @keyframes rise{from{opacity:0;transform:translateY(14px)}}
+    #vid-thumb{width:100%;height:100%;min-height:200px;max-height:320px;object-fit:cover;border-radius:14px;border:1px solid var(--line);box-shadow:0 14px 40px rgba(0,0,0,.45);display:block}
+    .media-btn{display:flex;align-items:stretch;margin-bottom:10px;border-radius:12px;background:rgba(0,0,0,.3);border:1px solid var(--line);color:var(--txt);text-decoration:none;overflow:hidden;transition:.25s}
+    .media-btn:hover{border-color:var(--a);transform:translateY(-2px)}
+    .media-btn .mi{flex:none;width:48px;display:grid;place-items:center;background:rgba(255,255,255,.07)}
+    .media-btn .mi svg{width:20px;height:20px}
+    .media-btn .mt{flex:1;padding:14px 12px;text-align:center;font-weight:600;font-size:.95rem;background:linear-gradient(135deg,rgba(255,61,110,.9),rgba(255,138,61,.9))}
+    .media-btn.mp3 .mt{background:linear-gradient(135deg,#8b5cff,#c04dff)}
+    .media-name{font-weight:700;letter-spacing:1.5px;font-size:.9rem}
+    .media-meta{color:var(--mut);font-size:.78rem;margin-top:3px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+    .img-grid{display:none;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:10px}
+    .img-card{position:relative;border-radius:12px;overflow:hidden;border:1px solid var(--line)}
+    .img-card img{width:100%;height:140px;object-fit:cover;display:block}
+    .img-card-overlay{position:absolute;inset:auto 0 0 0;padding:10px 8px 8px;background:linear-gradient(transparent,rgba(0,0,0,.85));text-align:center}
+    .img-card-btn{color:#fff;font-size:.72rem;font-weight:700;letter-spacing:1px;text-decoration:none}
+    .foot{text-align:center;color:#5d627b;font-size:.75rem;margin-top:22px}
+    #toastBox{position:fixed;left:50%;bottom:26px;transform:translateX(-50%);display:flex;flex-direction:column;gap:8px;z-index:20}
+    .toast{background:rgba(25,28,45,.95);border:1px solid var(--line);padding:11px 18px;border-radius:12px;font-size:.85rem;box-shadow:0 12px 34px rgba(0,0,0,.5);animation:rise .3s ease}
+    .toast.err{border-color:rgba(255,70,70,.5)}
+    @media(max-width:560px){.result-grid{grid-template-columns:1fr}#vid-thumb{min-height:0;max-height:240px}}
+    @media(max-width:480px){.head h1{font-size:1.8rem}.card{padding:16px;border-radius:20px}}
+  </style>
 </head>
 <body>
-<main>
-  <h1>TikTok ভিডিও ডাউনলোড</h1>
-  <p class="sub">ভিডিওর লিংক পেস্ট করুন, বাকিটা আমরা করে দেব।</p>
 
-  <div class="row">
-    <input id="url" type="url" inputmode="url" placeholder="https://www.tiktok.com/@user/video/..." aria-label="TikTok ভিডিও লিংক" autocomplete="off">
-    <button id="go">ডাউনলোড</button>
+  <!-- ═══ LINK INPUT + DOWNLOAD ═══ -->
+  <div class="wrap">
+  <div class="head">
+    <div class="badge"><i></i> Fast · HD · Free</div>
+    <h1>AB <span>PLAY</span> DN</h1>
+    <p>Paste a video link and download in HD</p>
   </div>
-  <p id="msg" role="status" aria-live="polite"></p>
+  <div class="card">
 
-  <section id="result" aria-label="ফলাফল">
-    <img id="thumb" alt="">
-    <div class="info">
-      <h2 id="title"></h2>
-      <p id="author"></p>
-      <div class="actions">
-        <a id="dl" class="btn" download>ভিডিও সেভ করুন (MP4)</a>
-        <button id="again" class="alt">আরেকটা ভিডিও</button>
-      </div>
+    <div class="input-wrap">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7"/><path d="M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7"/></svg>
+      <input class="url-input" type="text" id="url" placeholder="Paste video link here…" autocomplete="off" oninput="updatePasteBtn()">
+      <button type="button" class="paste-btn" id="pasteBtn" onclick="pasteOrClear()">PASTE</button>
     </div>
-  </section>
 
-  <footer>শুধু নিজের বা অনুমতিপ্রাপ্ত ভিডিও ডাউনলোড করুন। ভিডিওর কপিরাইট মূল নির্মাতার।</footer>
-</main>
+    <button class="dl-btn" id="submit-btn" onclick="downloadVideo()">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><path d="m7 11 5 5 5-5"/><path d="M5 21h14"/></svg>
+      Download
+    </button>
 
-<script>
-// ⚠️ Backend deploy করার পর এখানে তার URL বসান (শেষে / দেবেন না)
-const API_BASE = "https://fvz.onrender.com";
+    <!-- LOADER (JS দিয়ে show/hide হয়) -->
+    <div class="status-box loading-card" id="loader" style="display:none;">
+      <div class="spinner"></div>
+      <div class="loader-info">
+        <span id="loader-pill-text">CONNECTING</span>
+        <div id="loader-title">Extracting Media</div>
+        <div id="loader-status-msg">CONNECTING · INITIALIZING STREAM</div>
+      </div>
+      <span id="loader-phase-tag">ENCRYPTED PIPELINE</span>
+    </div>
 
-// পেজ খুললেই সার্ভারকে জাগিয়ে রাখে (Render ফ্রি প্ল্যানের ঘুম কমায়)
-try{ fetch(API_BASE + "/").catch(()=>{}); }catch(_){}
+    <!-- ERROR -->
+    <div class="status-box error" id="error-box" style="display:none;">
+      <span id="error-msg">Something went wrong.</span>
+    </div>
 
-const $ = id => document.getElementById(id);
-const url = $("url"), go = $("go"), msg = $("msg"), result = $("result");
+    <!-- RESULT -->
+    <div class="result-section" id="result-box" style="display:none;">
+      <div class="result-grid">
+        <div class="thumb-col">
+          <img id="vid-thumb" src="" alt="" style="display:none;" onerror="this.style.display='none'">
+        </div>
+        <div class="btn-col">
+          <div class="vid-title" id="vid-title" style="display:none;"></div>
+          <div class="vid-author" id="vid-author" style="display:none;"></div>
+          <div id="media-list"></div>
+        </div>
+      </div>
+      <div class="img-grid" id="img-grid"></div>
+    </div>
 
-function say(t, err){ msg.textContent = t; msg.className = err ? "err" : ""; }
+  </div>
+  <p class="foot">© 2026 AB PLAY DN · Personal use only</p>
+  </div>
 
-async function run(){
-  const link = url.value.trim();
-  if(!/^https?:\/\/([\w-]+\.)*tiktok\.com\//i.test(link)){
-    say("সঠিক TikTok লিংক দিন। লিংকটা tiktok.com দিয়ে শুরু হতে হবে।", true); return;
-  }
-  go.disabled = true; result.classList.remove("show");
-  say("ভিডিও খোঁজা হচ্ছে… প্রথমবার ৩০ সেকেন্ড পর্যন্ত লাগতে পারে।");
-  try{
-    const r = await fetch(API_BASE + "/api/info?url=" + encodeURIComponent(link));
-    const raw = await r.text();
-    let d;
-    try{ d = JSON.parse(raw); }
-    catch(_){ throw new Error("সার্ভার ঠিক উত্তর দিচ্ছে না। API_BASE-এ Render-এর সঠিক URL দেওয়া আছে কিনা দেখুন।"); }
-    if(!r.ok) throw new Error(d.error || "কিছু একটা সমস্যা হয়েছে।");
-    $("thumb").src = d.thumbnail || ""; $("thumb").alt = d.title || "ভিডিও থাম্বনেইল";
-    $("title").textContent = d.title || "TikTok ভিডিও";
-    $("author").textContent = d.author ? "@" + d.author : "";
-    $("dl").href = API_BASE + "/api/download?url=" + encodeURIComponent(link);
-    result.classList.add("show"); say("ভিডিও পাওয়া গেছে।");
-  }catch(e){
-    say(e.message === "Failed to fetch" ? "সার্ভারে যোগাযোগ করা যাচ্ছে না। একটু পরে আবার চেষ্টা করুন।" : e.message, true);
-  }finally{ go.disabled = false; }
-}
-go.addEventListener("click", run);
-url.addEventListener("keydown", e => { if(e.key === "Enter") run(); });
-$("again").addEventListener("click", () => { result.classList.remove("show"); url.value = ""; say(""); url.focus(); });
-</script>
+  <!-- TOAST -->
+  <div id="toastBox"></div>
+
+  <script>
+    // ═══════════════════════════
+    // SERVER PATHS (আগের মতোই অপরিবর্তিত)
+    // ═══════════════════════════
+    const RENDER_BASE = 'https://fvz.onrender.com';
+    const PROXY_DL = RENDER_BASE + '/api/proxy_download';
+
+    // Pre-warm server
+    (function () {
+      try {
+        const warmup = new XMLHttpRequest();
+        warmup.open('GET', RENDER_BASE + '/api/server_status', true);
+        warmup.timeout = 8000;
+        warmup.send();
+      } catch (_) { }
+    })();
+
+    // Paste / Clear button
+    function updatePasteBtn() {
+      const inp = document.getElementById('url');
+      const btn = document.getElementById('pasteBtn');
+      btn.textContent = inp.value.trim() ? 'CLEAR' : 'PASTE';
+    }
+    async function pasteOrClear() {
+      const inp = document.getElementById('url');
+      if (inp.value.trim()) {
+        inp.value = ''; updatePasteBtn(); toastMsg('Cleared!');
+      } else {
+        try {
+          const t = await navigator.clipboard.readText();
+          inp.value = t; updatePasteBtn(); toastMsg('Link pasted!');
+        } catch (e) { inp.focus(); }
+      }
+    }
+
+    // Loader message updater
+    function setLoaderMsg(shortBadge, detail, phaseTag, pillText, titleText) {
+      const statusTextEl = document.getElementById('loader-status-msg');
+      if (statusTextEl) {
+        statusTextEl.innerHTML = `<span class="status-pill">${shortBadge}</span>${detail ? ' · ' + detail : ''}`;
+      }
+      const pillTextEl = document.getElementById('loader-pill-text');
+      const phaseTagEl = document.getElementById('loader-phase-tag');
+      const titleEl = document.getElementById('loader-title');
+      if (pillTextEl && pillText) pillTextEl.textContent = pillText;
+      if (phaseTagEl && phaseTag) phaseTagEl.textContent = phaseTag;
+      if (titleEl && titleText) titleEl.textContent = titleText;
+    }
+
+    // Poll /api/status/<task_id>
+    async function pollTaskStatus(taskId, maxWaitMs) {
+      const startTime = Date.now();
+      let delay = 1500;
+      const maxDelay = 5000;
+      while (Date.now() - startTime < maxWaitMs) {
+        try {
+          const ctrl = new AbortController();
+          const tid = setTimeout(() => ctrl.abort(), 10000);
+          const r = await fetch(RENDER_BASE + '/api/status/' + taskId, { signal: ctrl.signal });
+          clearTimeout(tid);
+          if (!r.ok) throw new Error('Status check failed');
+          const d = await r.json();
+
+          if (d.status === 'waking_up') {
+            setLoaderMsg('WAKING', 'INITIALIZING SERVER NODES', 'NODE HANDSHAKE', 'WAKING', 'Connecting Pipeline');
+          } else if (d.status === 'pending') {
+            const q = d.queue_position && d.queue_position > 1 ? `QUEUE #${d.queue_position}` : 'STARTING';
+            setLoaderMsg('QUEUED', q, 'CLOUD DISPATCH', 'QUEUED', 'In Server Queue');
+          } else if (d.status === 'processing') {
+            setLoaderMsg('EXTRACTING', 'PARSING HD STREAM', 'STREAM HARVEST', 'EXTRACTING', 'Analyzing Media Stream');
+          } else if (d.status === 'uploading') {
+            setLoaderMsg('FINALIZING', 'PREPARING LINKS', 'CACHE PACKAGING', 'FINALIZING', 'Preparing Master Links');
+          } else if (d.status === 'completed') {
+            setLoaderMsg('COMPLETED', 'READY FOR EXTRACTION', 'PIPELINE COMPLETE', 'READY', 'Media Ready');
+            return d;
+          } else if (d.status === 'failed') {
+            throw new Error(d.error || 'Processing failed on server.');
+          } else {
+            const stUpper = (d.status || 'PROCESSING').toUpperCase();
+            setLoaderMsg(stUpper, 'STREAM DISPATCH', 'PIPELINE ACTIVE', stUpper, 'Extracting Media');
+          }
+
+          if (d.status === 'processing' || d.status === 'uploading') {
+            delay = 2000;
+          } else {
+            delay = Math.min(delay * 1.3, maxDelay);
+          }
+        } catch (e) {
+          if (e.name === 'AbortError') {
+            delay = Math.min(delay * 1.5, maxDelay);
+          } else if (e.message.includes('Processing failed') || e.message.includes('failed after')) {
+            throw e;
+          }
+        }
+        await new Promise(ok => setTimeout(ok, delay));
+      }
+      throw new Error('Request timed out. Please try again in a few moments.');
+    }
+
+    // ═══════════════════════════
+    // MAIN DOWNLOAD FUNCTION
+    // ═══════════════════════════
+    async function downloadVideo() {
+      const url = document.getElementById('url').value.trim();
+      const loader = document.getElementById('loader');
+      const resultBox = document.getElementById('result-box');
+      const errorBox = document.getElementById('error-box');
+      const btn = document.getElementById('submit-btn');
+      const imgGrid = document.getElementById('img-grid');
+      const vidThumb = document.getElementById('vid-thumb');
+
+      errorBox.style.display = 'none'; resultBox.style.display = 'none';
+      const mediaListDiv = document.getElementById('media-list');
+      mediaListDiv.innerHTML = '';
+      imgGrid.style.display = 'none'; imgGrid.innerHTML = '';
+      vidThumb.src = ''; vidThumb.style.display = 'none';
+      const titleEl = document.getElementById('vid-title');
+      const authorEl = document.getElementById('vid-author');
+      titleEl.style.display = 'none'; titleEl.textContent = '';
+      authorEl.style.display = 'none'; authorEl.textContent = '';
+
+      if (!url) {
+        document.getElementById('error-msg').innerText = 'Please enter a valid link.';
+        errorBox.style.display = 'flex';
+        return;
+      }
+
+      btn.disabled = true; loader.style.display = 'flex';
+      setLoaderMsg('CONNECTING', 'DISPATCHING TO PIPELINE', 'NODE HANDSHAKE', 'CONNECTING', 'Connecting Pipeline');
+
+      try {
+        let hasDownloads = false;
+
+        const addCtrl = new AbortController();
+        const addTid = setTimeout(() => addCtrl.abort(), 15000);
+        const addRes = await fetch(RENDER_BASE + '/api/add', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ url }),
+          signal: addCtrl.signal
+        });
+        clearTimeout(addTid);
+        if (!addRes.ok) {
+          const errData = await addRes.json().catch(() => ({}));
+          throw new Error(errData.error || errData.detail || 'Failed to submit task to server.');
+        }
+        const addData = await addRes.json();
+        const taskId = addData.task_id;
+        if (!taskId) throw new Error('Server returned no task ID.');
+
+        setLoaderMsg('SUBMITTED', 'WAITING FOR PROCESSING');
+        toastMsg('Task sent to server');
+
+        const result = await pollTaskStatus(taskId, 600000);
+
+        loader.style.display = 'none'; btn.disabled = false;
+        resultBox.style.display = 'block';
+        const data = result;
+
+        console.log('Server response:', data); // কোন কোন field আসছে দেখার জন্য
+
+        // ── Video title & author ──
+        const pick = (obj, keys) => { for (const k of keys) { if (obj && typeof obj[k] === 'string' && obj[k].trim()) return obj[k].trim(); } return ''; };
+        const meta = data.info || data.meta || data.metadata || data.data || {};
+        const vTitle = pick(data, ['title','video_title','caption','desc','description','name']) || pick(meta, ['title','video_title','caption','desc','description']);
+        const vAuthor = pick(data, ['author','uploader','uploader_name','channel','username','nickname']) || pick(meta, ['author','uploader','channel','username','nickname']);
+        if (vTitle) { titleEl.textContent = vTitle; titleEl.style.display = 'block'; }
+        if (vAuthor) { authorEl.textContent = '@' + vAuthor.replace(/^@/, ''); authorEl.style.display = 'block'; }
+
+        const files = data.files || [];
+        const directLink = data.direct_link;
+
+        const imageExtensions = ['.jpeg', '.jpg', '.png', '.webp', '.gif'];
+        const imageFiles = files.filter(f => {
+          const name = (f.name || '').toLowerCase();
+          return imageExtensions.some(ext => name.endsWith(ext));
+        });
+        const mediaFiles = files.filter(f => {
+          const name = (f.name || '').toLowerCase();
+          return !imageExtensions.some(ext => name.endsWith(ext));
+        });
+
+        let previewImage = data.thumbnail || data.poster || null;
+        if (!previewImage && imageFiles.length > 0) {
+          previewImage = imageFiles[0].link;
+        }
+        if (previewImage) {
+          vidThumb.src = previewImage;
+          vidThumb.style.display = 'block';
+        }
+
+        // ── Buttons (no ads) ──
+        const ICON_DL = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><path d="m7 11 5 5 5-5"/><path d="M5 21h14"/></svg>';
+        const ICON_MP3 = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>';
+        const mkBtn = (href, label, icon, cls) =>
+          `<a href="${href}" class="media-btn ${cls || ''}"><span class="mi">${icon}</span><span class="mt">${label}</span></a>`;
+
+        let hdUsed = false;
+        if (directLink) {
+          hasDownloads = true; hdUsed = true;
+          const proxyUrl = `${PROXY_DL}?url=${encodeURIComponent(directLink)}&name=${encodeURIComponent(document.title + '.mp4')}`;
+          mediaListDiv.innerHTML += mkBtn(proxyUrl, 'Without watermark HD', ICON_DL);
+        }
+
+        mediaFiles.forEach((f) => {
+          hasDownloads = true;
+          const proxyUrl = `${PROXY_DL}?url=${encodeURIComponent(f.link)}&name=${encodeURIComponent(f.name || 'download')}`;
+          const lower = (f.name || '').toLowerCase();
+          const isAudio = lower.endsWith('.mp3') || lower.endsWith('.m4a');
+          if (isAudio) {
+            mediaListDiv.innerHTML += mkBtn(proxyUrl, 'Download MP3', ICON_MP3, 'mp3');
+          } else if (!hdUsed) {
+            hdUsed = true;
+            mediaListDiv.innerHTML += mkBtn(proxyUrl, 'Without watermark HD', ICON_DL);
+          } else {
+            mediaListDiv.innerHTML += mkBtn(proxyUrl, 'Without watermark', ICON_DL);
+          }
+        });
+
+        // Images
+        if (imageFiles.length > 0 && !(imageFiles.length === 1 && previewImage === imageFiles[0].link && mediaFiles.length > 0)) {
+          hasDownloads = true;
+          imgGrid.style.display = 'grid';
+          imageFiles.forEach(img => {
+            const proxyUrl = `${PROXY_DL}?url=${encodeURIComponent(img.link)}&name=${encodeURIComponent(img.name || 'image.jpg')}`;
+            imgGrid.innerHTML += `<div class="img-card"><img src="${img.link}" loading="lazy" alt="Media" onerror="this.style.display='none'"><div class="img-card-overlay"><a href="${proxyUrl}" class="img-card-btn">SAVE</a></div></div>`;
+          });
+        }
+
+        if (!hasDownloads) {
+          document.getElementById('error-msg').innerText = 'Server processed the link but found no downloadable media.';
+          errorBox.style.display = 'flex';
+          resultBox.style.display = 'none';
+          return;
+        }
+
+        toastMsg('Media ready — tap to download!');
+
+      } catch (e) {
+        loader.style.display = 'none'; btn.disabled = false;
+        let errMsg = e.message || 'Server error.';
+        if (e.name === 'AbortError') errMsg = 'Request timed out. Please check your connection and try again.';
+        document.getElementById('error-msg').innerText = errMsg;
+        errorBox.style.display = 'flex';
+      }
+    }
+
+    // Toast
+    function toastMsg(msg, err = false) {
+      const b = document.getElementById('toastBox');
+      const t = document.createElement('div');
+      t.className = 'toast' + (err ? ' err' : '');
+      t.textContent = (err ? '⚠ ' : '✓ ') + msg;
+      b.appendChild(t);
+      setTimeout(() => t.remove(), 3000);
+    }
+  </script>
 </body>
 </html>
