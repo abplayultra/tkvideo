@@ -1,145 +1,66 @@
 import os
-import uuid
-import threading
-from pathlib import Path
-from typing import Dict, Any
-
-from fastapi import FastAPI, HTTPException
-from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import FileResponse
-from pydantic import BaseModel, HttpUrl
+import re
+import requests
 import yt_dlp
+from flask import Flask, jsonify, request, Response, stream_with_context
+from flask_cors import CORS
 
-APP_DIR = Path(__file__).parent
-MEDIA_DIR = APP_DIR / "media"
-MEDIA_DIR.mkdir(exist_ok=True)
+app = Flask(__name__)
+# ফ্রন্টএন্ডের ঠিকানা এখানে দিন (Render-এ ALLOWED_ORIGIN environment variable)
+CORS(app, origins=os.environ.get("ALLOWED_ORIGIN", "*"))
 
-app = FastAPI(title="AB PLAY DN API", version="1.0.0")
-app.add_middleware(
-    CORSMiddleware,
-    allow_origins=["*"],  # For production, replace * with your website origin.
-    allow_credentials=False,
-    allow_methods=["GET", "POST"],
-    allow_headers=["*"],
-)
+TIKTOK_RE = re.compile(r"^https?://([\w-]+\.)*tiktok\.com/", re.I)
+UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/124 Safari/537.36"
 
-tasks: Dict[str, Dict[str, Any]] = {}
 
-class AddRequest(BaseModel):
-    url: HttpUrl
+def extract(url):
+    opts = {"quiet": True, "no_warnings": True, "noplaylist": True, "format": "best[ext=mp4]/best"}
+    with yt_dlp.YoutubeDL(opts) as ydl:
+        return ydl.extract_info(url, download=False)
 
-def process_video(task_id: str, url: str):
-    task = tasks[task_id]
-    try:
-        task["status"] = "processing"
-        output_template = str(MEDIA_DIR / f"{task_id}.%(ext)s")
 
-        # Extract metadata and download a broadly compatible MP4 when available.
-        options = {
-            "outtmpl": output_template,
-            "format": "best[ext=mp4]/best",
-            "noplaylist": True,
-            "quiet": True,
-            "no_warnings": True,
-            "restrictfilenames": True,
-            "merge_output_format": "mp4",
-            "max_filesize": 1024 * 1024 * 1024,  # 1 GB safety limit
-        }
+def valid(url):
+    return bool(url and TIKTOK_RE.match(url))
 
-        with yt_dlp.YoutubeDL(options) as ydl:
-            info = ydl.extract_info(url, download=True)
-
-        title = info.get("title") or "Untitled video"
-        author = (
-            info.get("uploader")
-            or info.get("channel")
-            or info.get("creator")
-            or ""
-        )
-        thumbnail = info.get("thumbnail") or ""
-        description = info.get("description") or ""
-
-        candidates = list(MEDIA_DIR.glob(f"{task_id}.*"))
-        candidates = [p for p in candidates if p.is_file() and p.suffix.lower() not in {".part", ".ytdl"}]
-        if not candidates:
-            raise RuntimeError("Video download finished but no media file was found.")
-
-        video_path = max(candidates, key=lambda p: p.stat().st_size)
-        task["result"] = {
-            "status": "completed",
-            "title": title,
-            "author": author,
-            "uploader": author,
-            "thumbnail": thumbnail,
-            "description": description,
-            "files": [{
-                "name": video_path.name,
-                "link": f"/api/media/{video_path.name}"
-            }],
-            "direct_link": f"/api/media/{video_path.name}",
-            "url": url,
-        }
-        task["status"] = "completed"
-    except Exception as exc:
-        task["status"] = "failed"
-        task["error"] = str(exc)[:700]
 
 @app.get("/")
-def root():
-    return {
-        "name": "AB PLAY DN API",
-        "status": "online",
-        "endpoints": ["/api/server_status", "/api/add", "/api/status/{task_id}"]
-    }
+def health():
+    return "ok"
 
-@app.get("/api/server_status")
-def server_status():
-    return {"status": "online"}
 
-@app.post("/api/add")
-def add_video(payload: AddRequest):
-    url = str(payload.url)
-    if not url.startswith(("https://www.youtube.com/", "https://youtube.com/",
-                           "https://youtu.be/", "https://www.tiktok.com/",
-                           "https://tiktok.com/")):
-        raise HTTPException(status_code=400, detail="Only supported YouTube and TikTok URLs are accepted.")
+@app.get("/api/info")
+def info():
+    url = request.args.get("url", "").strip()
+    if not valid(url):
+        return jsonify(error="সঠিক TikTok লিংক দিন।"), 400
+    try:
+        d = extract(url)
+    except Exception:
+        return jsonify(error="ভিডিওটা পাওয়া যায়নি। ভিডিওটা পাবলিক কিনা দেখে নিন।"), 422
+    return jsonify(title=d.get("title"), author=d.get("uploader"), thumbnail=d.get("thumbnail"))
 
-    task_id = uuid.uuid4().hex
-    tasks[task_id] = {"status": "pending"}
-    thread = threading.Thread(target=process_video, args=(task_id, url), daemon=True)
-    thread.start()
-    return {"task_id": task_id, "status": "pending"}
 
-@app.get("/api/status/{task_id}")
-def get_status(task_id: str):
-    task = tasks.get(task_id)
-    if not task:
-        raise HTTPException(status_code=404, detail="Task not found. Render may have restarted.")
-    if task["status"] == "completed":
-        return task["result"]
-    if task["status"] == "failed":
-        return {"status": "failed", "error": task.get("error", "Processing failed")}
-    return {"status": task["status"]}
+@app.get("/api/download")
+def download():
+    url = request.args.get("url", "").strip()
+    if not valid(url):
+        return jsonify(error="সঠিক TikTok লিংক দিন।"), 400
+    try:
+        d = extract(url)
+        media_url = d["url"]
+        headers = {"User-Agent": UA, "Referer": "https://www.tiktok.com/"}
+        headers.update(d.get("http_headers") or {})
+        upstream = requests.get(media_url, headers=headers, stream=True, timeout=30)
+        upstream.raise_for_status()
+    except Exception:
+        return jsonify(error="ডাউনলোড করা যায়নি। একটু পরে আবার চেষ্টা করুন।"), 502
+    name = f"tiktok_{d.get('id', 'video')}.mp4"
+    return Response(
+        stream_with_context(upstream.iter_content(chunk_size=64 * 1024)),
+        content_type="video/mp4",
+        headers={"Content-Disposition": f'attachment; filename="{name}"'},
+    )
 
-@app.get("/api/media/{filename}")
-def get_media(filename: str):
-    # Only serve files created in this service's media directory.
-    safe_name = Path(filename).name
-    path = MEDIA_DIR / safe_name
-    if not path.is_file():
-        raise HTTPException(status_code=404, detail="Media file not found.")
-    return FileResponse(path, filename=safe_name)
 
-# Compatibility endpoint for the supplied frontend's proxy URL construction.
-# It accepts only this service's own /api/media/ links, not arbitrary remote URLs.
-@app.get("/api/proxy_download")
-def proxy_download(url: str, name: str = "download.mp4"):
-    prefix = "/api/media/"
-    if not url.startswith(prefix):
-        raise HTTPException(status_code=400, detail="Only files hosted by this AB PLAY server can be downloaded.")
-    filename = Path(url[len(prefix):]).name
-    path = MEDIA_DIR / filename
-    if not path.is_file():
-        raise HTTPException(status_code=404, detail="Media file not found.")
-    safe_download_name = Path(name).name or filename
-    return FileResponse(path, filename=safe_download_name)
+if __name__ == "__main__":
+    app.run(host="0.0.0.0", port=int(os.environ.get("PORT", 5000)))
