@@ -41,6 +41,7 @@ def base_ydl_options():
         "no_warnings": True,
         "restrictfilenames": True,
         "socket_timeout": 25,
+        "force_ipv4": True,
     }
 
 
@@ -197,7 +198,17 @@ def get_formats(payload: FormatsRequest):
     except HTTPException:
         raise
     except Exception as exc:
-        raise HTTPException(status_code=422, detail=f"Could not read video qualities: {str(exc)[:350]}")
+        message = str(exc)
+        if "Sign in to confirm" in message or "not a bot" in message.lower() or "LOGIN_REQUIRED" in message:
+            detail = (
+                "YouTube is currently refusing this server request (anti-bot/login check). "
+                "Deno and the latest yt-dlp are enabled, but some videos or server IPs may still be blocked. "
+                "Try again later or use a video that is publicly playable without sign-in. "
+                "Do not upload browser cookies or passwords to this service."
+            )
+        else:
+            detail = f"Could not read video qualities: {message[:350]}"
+        raise HTTPException(status_code=422, detail=detail)
 
 @app.post("/api/add")
 def add_video(payload: AddRequest):

@@ -2,6 +2,6 @@ services:
   - type: web
     name: ab-play-dn-api
     runtime: python
-    buildCommand: apt-get update && apt-get install -y ffmpeg && pip install -r requirements.txt
+    buildCommand: apt-get update && apt-get install -y ffmpeg curl unzip && curl -fsSL https://deno.land/install.sh | DENO_INSTALL=/usr/local sh && pip install -r requirements.txt
     startCommand: uvicorn app:app --host 0.0.0.0 --port $PORT
     plan: free

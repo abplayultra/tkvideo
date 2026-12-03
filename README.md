@@ -1,20 +1,16 @@
-# AB PLAY DN - TikTok & YouTube Quality Select
+# AB PLAY DN — YouTube extraction compatibility update
 
-## What's updated
-- Added `/api/formats` to inspect publicly available formats before downloading.
-- Frontend now shows available resolutions and lets the user choose one.
-- Supports available resolutions from low quality through 4K when the source provides them; it does not invent unavailable resolutions.
-- Adds audio-only when the extractor reports an audio-only format.
-- Selected video-only streams are merged with best available audio using yt-dlp/FFmpeg when needed.
-- Keeps the existing profile/title/engagement metadata display when the source extractor provides those fields.
+## What changed
+- Installs `yt-dlp[default]`, which includes yt-dlp's EJS support components.
+- Installs Deno in the Render build environment; current yt-dlp uses a supported JavaScript runtime for full YouTube extraction.
+- Enables IPv4 as a network compatibility fallback.
+- Shows a clearer message when YouTube refuses a request with an anti-bot/login check.
+- Keeps the existing TikTok/YouTube quality-selection API and frontend.
 
 ## Deploy
-1. Extract this ZIP.
-2. Upload/replace `app.py`, `index.html`, `requirements.txt`, `render.yaml`, and `README.md` in the correct GitHub repository.
-3. In Render, deploy the updated service.
-4. Confirm `/` reports version `1.1.0`.
+1. Replace `app.py`, `requirements.txt`, and `render.yaml` in the Render backend repository.
+2. Keep `index.html` in the website repository (only replace it if you need the quality-select frontend from this ZIP).
+3. Trigger **Manual Deploy → Deploy latest commit** in Render.
 
-## Notes
-- Only use links and media you own or have permission to download. This does not bypass DRM, private content, login restrictions, or platform access controls.
-- The exact choices depend on what YouTube/TikTok makes available to yt-dlp at request time. Some formats may require FFmpeg to merge separate video and audio streams.
-- Render free instances may sleep and local files/in-memory task state can be lost on restart. This starter service is not durable storage.
+## Important limitation
+This update improves yt-dlp's YouTube JavaScript extraction support, but it cannot guarantee that YouTube will allow requests from Render's datacenter IP. The `Sign in to confirm you're not a bot` response can still occur for some videos or at some times. Do not commit or share browser cookies, session tokens, or passwords.
