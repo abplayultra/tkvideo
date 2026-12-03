@@ -58,11 +58,7 @@
     .result-grid{display:grid;grid-template-columns:38% 1fr;gap:16px;align-items:start}
     .btn-col{display:flex;flex-direction:column;justify-content:center;min-width:0}
     .vid-title{font-size:1.05rem;font-weight:700;line-height:1.45;margin-bottom:8px;display:block;white-space:normal;overflow:visible;word-break:break-word}
-    .vid-author{font-size:.82rem;color:var(--mut);margin-bottom:8px}
-    .profile-row{display:flex;align-items:center;gap:9px;margin-bottom:8px;min-width:0}
-    #vid-avatar{width:34px;height:34px;border-radius:50%;object-fit:cover;border:1px solid var(--line);display:none}
-    .stats-row{display:flex;flex-wrap:wrap;gap:12px;color:var(--mut);font-size:.78rem;margin:0 0 14px}
-    .stats-row span{display:none}
+    .vid-author{font-size:.82rem;color:var(--mut);margin-bottom:14px}
     #media-list .media-btn:last-child{margin-bottom:0}
     .img-grid{margin-top:14px}
     @keyframes rise{from{opacity:0;transform:translateY(14px)}}
@@ -134,15 +130,7 @@
         </div>
         <div class="btn-col">
           <div class="vid-title" id="vid-title" style="display:none;"></div>
-          <div class="profile-row">
-            <img id="vid-avatar" src="" alt="Profile" onerror="this.style.display='none'">
-            <div class="vid-author" id="vid-author" style="display:none;"></div>
-          </div>
-          <div class="stats-row" id="stats-row">
-            <span id="stat-likes"></span>
-            <span id="stat-comments"></span>
-            <span id="stat-views"></span>
-          </div>
+          <div class="vid-author" id="vid-author" style="display:none;"></div>
           <div id="media-list"></div>
         </div>
       </div>
@@ -274,14 +262,8 @@
       vidThumb.src = ''; vidThumb.style.display = 'none';
       const titleEl = document.getElementById('vid-title');
       const authorEl = document.getElementById('vid-author');
-      const avatarEl = document.getElementById('vid-avatar');
-      const statLikes = document.getElementById('stat-likes');
-      const statComments = document.getElementById('stat-comments');
-      const statViews = document.getElementById('stat-views');
       titleEl.style.display = 'none'; titleEl.textContent = '';
       authorEl.style.display = 'none'; authorEl.textContent = '';
-      avatarEl.src = ''; avatarEl.style.display = 'none';
-      [statLikes, statComments, statViews].forEach(el => { el.textContent = ''; el.style.display = 'none'; });
 
       if (!url) {
         document.getElementById('error-msg').innerText = 'Please enter a valid link.';
@@ -337,7 +319,7 @@
         };
         if (vTitle) { titleEl.textContent = vTitle; titleEl.style.display = 'block'; }
         if (vAuthor) { authorEl.textContent = vAuthor.startsWith('@') ? vAuthor : '@' + vAuthor; authorEl.style.display = 'block'; }
-        if (avatar) { avatarEl.src = avatar.startsWith('/') ? RENDER_BASE + avatar : avatar; avatarEl.style.display = 'block'; }
+        if (avatar) { avatarEl.src = avatar; avatarEl.style.display = 'block'; }
         showCount(statLikes, '♥', data.like_count ?? meta.like_count);
         showCount(statComments, '▢', data.comment_count ?? meta.comment_count);
         showCount(statViews, '▶', data.view_count ?? meta.view_count);
@@ -360,7 +342,7 @@
           previewImage = imageFiles[0].link;
         }
         if (previewImage) {
-          vidThumb.src = previewImage.startsWith('/') ? RENDER_BASE + previewImage : previewImage;
+          vidThumb.src = previewImage;
           vidThumb.style.display = 'block';
         }
 
