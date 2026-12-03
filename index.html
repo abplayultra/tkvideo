@@ -58,7 +58,11 @@
     .result-grid{display:grid;grid-template-columns:38% 1fr;gap:16px;align-items:start}
     .btn-col{display:flex;flex-direction:column;justify-content:center;min-width:0}
     .vid-title{font-size:1.05rem;font-weight:700;line-height:1.45;margin-bottom:8px;display:block;white-space:normal;overflow:visible;word-break:break-word}
-    .vid-author{font-size:.82rem;color:var(--mut);margin-bottom:14px}
+    .vid-author{font-size:.82rem;color:var(--mut);margin-bottom:8px}
+    .profile-row{display:flex;align-items:center;gap:9px;margin-bottom:8px;min-width:0}
+    #vid-avatar{width:34px;height:34px;border-radius:50%;object-fit:cover;border:1px solid var(--line);display:none}
+    .stats-row{display:flex;flex-wrap:wrap;gap:12px;color:var(--mut);font-size:.78rem;margin:0 0 14px}
+    .stats-row span{display:none;font-weight:600;color:var(--txt)}
     #media-list .media-btn:last-child{margin-bottom:0}
     .img-grid{margin-top:14px}
     @keyframes rise{from{opacity:0;transform:translateY(14px)}}
@@ -103,7 +107,7 @@
 
     <button class="dl-btn" id="submit-btn" onclick="downloadVideo()">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><path d="m7 11 5 5 5-5"/><path d="M5 21h14"/></svg>
-      Download
+      Check Available Qualities
     </button>
 
     <!-- LOADER (JS দিয়ে show/hide হয়) -->
@@ -130,7 +134,20 @@
         </div>
         <div class="btn-col">
           <div class="vid-title" id="vid-title" style="display:none;"></div>
-          <div class="vid-author" id="vid-author" style="display:none;"></div>
+          <div class="profile-row">
+            <img id="vid-avatar" src="" alt="Profile" onerror="this.style.display='none'">
+            <div class="vid-author" id="vid-author" style="display:none;"></div>
+          </div>
+          <div class="stats-row" id="stats-row">
+            <span id="stat-likes"></span>
+            <span id="stat-comments"></span>
+            <span id="stat-views"></span>
+          </div>
+          <div id="quality-panel" style="display:none;margin:12px 0 14px;padding:12px;border:1px solid var(--line);border-radius:12px;background:rgba(0,0,0,.24);">
+            <label for="quality-select" style="display:block;font-size:.78rem;color:var(--mut);margin-bottom:7px;">SELECT VIDEO QUALITY</label>
+            <select id="quality-select" style="width:100%;padding:12px;border-radius:10px;border:1px solid var(--line);background:#151522;color:var(--txt);font:inherit;outline:none;"></select>
+            <button type="button" id="quality-download-btn" class="dl-btn" style="margin-top:10px;padding:12px;font-size:.92rem;" onclick="downloadSelectedQuality()">Download Selected Quality</button>
+          </div>
           <div id="media-list"></div>
         </div>
       </div>
@@ -220,7 +237,9 @@
             setLoaderMsg('COMPLETED', 'READY FOR EXTRACTION', 'PIPELINE COMPLETE', 'READY', 'Media Ready');
             return d;
           } else if (d.status === 'failed') {
-            throw new Error(d.error || 'Processing failed on server.');
+            const failure = new Error(d.error || 'Processing failed on server.');
+            failure.isTaskFailure = true;
+            throw failure;
           } else {
             const stUpper = (d.status || 'PROCESSING').toUpperCase();
             setLoaderMsg(stUpper, 'STREAM DISPATCH', 'PIPELINE ACTIVE', stUpper, 'Extracting Media');
@@ -234,7 +253,7 @@
         } catch (e) {
           if (e.name === 'AbortError') {
             delay = Math.min(delay * 1.5, maxDelay);
-          } else if (e.message.includes('Processing failed') || e.message.includes('failed after')) {
+          } else if (e.isTaskFailure || e.message.includes('Processing failed') || e.message.includes('failed after')) {
             throw e;
           }
         }
@@ -246,158 +265,136 @@
     // ═══════════════════════════
     // MAIN DOWNLOAD FUNCTION
     // ═══════════════════════════
+    let currentVideoUrl = '';
+    let currentVideoMeta = null;
+
+    function renderVideoMeta(data) {
+      const titleEl = document.getElementById('vid-title');
+      const authorEl = document.getElementById('vid-author');
+      const avatarEl = document.getElementById('vid-avatar');
+      const statLikes = document.getElementById('stat-likes');
+      const statComments = document.getElementById('stat-comments');
+      const statViews = document.getElementById('stat-views');
+      const pick = (obj, keys) => { for (const k of keys) { if (obj && obj[k] !== null && obj[k] !== undefined && String(obj[k]).trim()) return String(obj[k]).trim(); } return ''; };
+      const meta = data.info || data.meta || data.metadata || data.data || data;
+      const vTitle = pick(meta, ['title','video_title','caption','desc','description','name']);
+      const vAuthor = pick(meta, ['author','uploader','uploader_name','channel','username','nickname']);
+      const avatar = pick(meta, ['profile_image','avatar','uploader_thumbnail','channel_thumbnail','author_thumbnail']);
+      const showCount = (el, label, value) => {
+        el.textContent = '';
+        el.style.display = 'none';
+        if (value !== null && value !== undefined && value !== '' && Number.isFinite(Number(value))) {
+          el.textContent = label + ' ' + Number(value).toLocaleString();
+          el.style.display = 'inline';
+        }
+      };
+      if (vTitle) { titleEl.textContent = vTitle; titleEl.style.display = 'block'; }
+      if (vAuthor) { authorEl.textContent = vAuthor.startsWith('@') ? vAuthor : '@' + vAuthor; authorEl.style.display = 'block'; }
+      if (avatar) { avatarEl.src = avatar.startsWith('/') ? RENDER_BASE + avatar : avatar; avatarEl.style.display = 'block'; }
+      showCount(statLikes, '♥', meta.like_count);
+      showCount(statComments, '▢', meta.comment_count);
+      showCount(statViews, '▶', meta.view_count);
+      const thumb = meta.thumbnail || meta.poster;
+      if (thumb) {
+        const img = document.getElementById('vid-thumb');
+        img.src = thumb.startsWith('/') ? RENDER_BASE + thumb : thumb;
+        img.style.display = 'block';
+      }
+    }
+
     async function downloadVideo() {
       const url = document.getElementById('url').value.trim();
       const loader = document.getElementById('loader');
       const resultBox = document.getElementById('result-box');
       const errorBox = document.getElementById('error-box');
       const btn = document.getElementById('submit-btn');
-      const imgGrid = document.getElementById('img-grid');
-      const vidThumb = document.getElementById('vid-thumb');
-
-      errorBox.style.display = 'none'; resultBox.style.display = 'none';
-      const mediaListDiv = document.getElementById('media-list');
-      mediaListDiv.innerHTML = '';
-      imgGrid.style.display = 'none'; imgGrid.innerHTML = '';
-      vidThumb.src = ''; vidThumb.style.display = 'none';
-      const titleEl = document.getElementById('vid-title');
-      const authorEl = document.getElementById('vid-author');
-      titleEl.style.display = 'none'; titleEl.textContent = '';
-      authorEl.style.display = 'none'; authorEl.textContent = '';
-
+      const qualityPanel = document.getElementById('quality-panel');
+      errorBox.style.display = 'none';
+      resultBox.style.display = 'none';
+      qualityPanel.style.display = 'none';
+      document.getElementById('media-list').innerHTML = '';
+      document.getElementById('img-grid').style.display = 'none';
+      document.getElementById('img-grid').innerHTML = '';
+      document.getElementById('vid-thumb').style.display = 'none';
+      document.getElementById('vid-title').style.display = 'none';
+      document.getElementById('vid-author').style.display = 'none';
+      document.getElementById('vid-avatar').style.display = 'none';
+      ['stat-likes','stat-comments','stat-views'].forEach(id => { const e=document.getElementById(id); e.textContent=''; e.style.display='none'; });
       if (!url) {
         document.getElementById('error-msg').innerText = 'Please enter a valid link.';
         errorBox.style.display = 'flex';
         return;
       }
-
-      btn.disabled = true; loader.style.display = 'flex';
-      setLoaderMsg('CONNECTING', 'DISPATCHING TO PIPELINE', 'NODE HANDSHAKE', 'CONNECTING', 'Connecting Pipeline');
-
+      currentVideoUrl = url;
+      btn.disabled = true;
+      loader.style.display = 'flex';
+      setLoaderMsg('CHECKING', 'READING AVAILABLE RESOLUTIONS', 'QUALITY SCAN', 'SCANNING', 'Checking Video Qualities');
       try {
-        let hasDownloads = false;
-
-        const addCtrl = new AbortController();
-        const addTid = setTimeout(() => addCtrl.abort(), 15000);
-        const addRes = await fetch(RENDER_BASE + '/api/add', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ url }),
-          signal: addCtrl.signal
+        const response = await fetch(RENDER_BASE + '/api/formats', {
+          method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify({url})
         });
-        clearTimeout(addTid);
-        if (!addRes.ok) {
-          const errData = await addRes.json().catch(() => ({}));
-          throw new Error(errData.error || errData.detail || 'Failed to submit task to server.');
-        }
-        const addData = await addRes.json();
-        const taskId = addData.task_id;
-        if (!taskId) throw new Error('Server returned no task ID.');
-
-        setLoaderMsg('SUBMITTED', 'WAITING FOR PROCESSING');
-        toastMsg('Task sent to server');
-
-        const result = await pollTaskStatus(taskId, 600000);
-
-        loader.style.display = 'none'; btn.disabled = false;
+        const data = await response.json();
+        if (!response.ok) throw new Error(data.detail || data.error || 'Could not read video qualities.');
+        currentVideoMeta = data;
+        renderVideoMeta(data);
+        const select = document.getElementById('quality-select');
+        select.innerHTML = '';
+        (data.formats || []).forEach((f, index) => {
+          const option = document.createElement('option');
+          option.value = f.format_id;
+          option.textContent = f.label;
+          if (index === 0) option.selected = true;
+          select.appendChild(option);
+        });
+        if (!select.options.length) throw new Error('No selectable qualities found for this video.');
+        loader.style.display = 'none';
+        btn.disabled = false;
+        btn.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="m5 12 4 4L19 6"/></svg> Check Again';
         resultBox.style.display = 'block';
-        const data = result;
-
-        console.log('Server response:', data); // কোন কোন field আসছে দেখার জন্য
-
-        // ── Video title & author ──
-        const pick = (obj, keys) => { for (const k of keys) { if (obj && typeof obj[k] === 'string' && obj[k].trim()) return obj[k].trim(); } return ''; };
-        const meta = data.info || data.meta || data.metadata || data.data || {};
-        const vTitle = pick(data, ['title','video_title','caption','desc','description','name']) || pick(meta, ['title','video_title','caption','desc','description']);
-        const vAuthor = pick(data, ['author','uploader','uploader_name','channel','username','nickname']) || pick(meta, ['author','uploader','channel','username','nickname']);
-        const avatar = pick(data, ['profile_image','avatar','uploader_thumbnail','channel_thumbnail','author_thumbnail']) || pick(meta, ['profile_image','avatar','uploader_thumbnail','channel_thumbnail','author_thumbnail']);
-        const showCount = (el, label, value) => {
-          if (value !== null && value !== undefined && value !== '' && Number.isFinite(Number(value))) {
-            el.textContent = label + ' ' + Number(value).toLocaleString();
-            el.style.display = 'inline';
-          }
-        };
-        if (vTitle) { titleEl.textContent = vTitle; titleEl.style.display = 'block'; }
-        if (vAuthor) { authorEl.textContent = vAuthor.startsWith('@') ? vAuthor : '@' + vAuthor; authorEl.style.display = 'block'; }
-        if (avatar) { avatarEl.src = avatar; avatarEl.style.display = 'block'; }
-        showCount(statLikes, '♥', data.like_count ?? meta.like_count);
-        showCount(statComments, '▢', data.comment_count ?? meta.comment_count);
-        showCount(statViews, '▶', data.view_count ?? meta.view_count);
-
-        const files = data.files || [];
-        const directLink = data.direct_link;
-
-        const imageExtensions = ['.jpeg', '.jpg', '.png', '.webp', '.gif'];
-        const imageFiles = files.filter(f => {
-          const name = (f.name || '').toLowerCase();
-          return imageExtensions.some(ext => name.endsWith(ext));
-        });
-        const mediaFiles = files.filter(f => {
-          const name = (f.name || '').toLowerCase();
-          return !imageExtensions.some(ext => name.endsWith(ext));
-        });
-
-        let previewImage = data.thumbnail || data.poster || null;
-        if (!previewImage && imageFiles.length > 0) {
-          previewImage = imageFiles[0].link;
-        }
-        if (previewImage) {
-          vidThumb.src = previewImage;
-          vidThumb.style.display = 'block';
-        }
-
-        // ── Buttons (no ads) ──
-        const ICON_DL = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><path d="m7 11 5 5 5-5"/><path d="M5 21h14"/></svg>';
-        const ICON_MP3 = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>';
-        const mkBtn = (href, label, icon, cls) =>
-          `<a href="${href}" class="media-btn ${cls || ''}"><span class="mi">${icon}</span><span class="mt">${label}</span></a>`;
-
-        let hdUsed = false;
-        if (directLink) {
-          hasDownloads = true; hdUsed = true;
-          const proxyUrl = `${PROXY_DL}?url=${encodeURIComponent(directLink)}&name=${encodeURIComponent(document.title + '.mp4')}`;
-          mediaListDiv.innerHTML += mkBtn(proxyUrl, 'Without watermark HD', ICON_DL);
-        }
-
-        mediaFiles.forEach((f) => {
-          hasDownloads = true;
-          const proxyUrl = `${PROXY_DL}?url=${encodeURIComponent(f.link)}&name=${encodeURIComponent(f.name || 'download')}`;
-          const lower = (f.name || '').toLowerCase();
-          const isAudio = lower.endsWith('.mp3') || lower.endsWith('.m4a');
-          if (isAudio) {
-            mediaListDiv.innerHTML += mkBtn(proxyUrl, 'Download MP3', ICON_MP3, 'mp3');
-          } else if (!hdUsed) {
-            hdUsed = true;
-            mediaListDiv.innerHTML += mkBtn(proxyUrl, 'Without watermark HD', ICON_DL);
-          } else {
-            mediaListDiv.innerHTML += mkBtn(proxyUrl, 'Without watermark', ICON_DL);
-          }
-        });
-
-        // Images
-        if (imageFiles.length > 0 && !(imageFiles.length === 1 && previewImage === imageFiles[0].link && mediaFiles.length > 0)) {
-          hasDownloads = true;
-          imgGrid.style.display = 'grid';
-          imageFiles.forEach(img => {
-            const proxyUrl = `${PROXY_DL}?url=${encodeURIComponent(img.link)}&name=${encodeURIComponent(img.name || 'image.jpg')}`;
-            imgGrid.innerHTML += `<div class="img-card"><img src="${img.link}" loading="lazy" alt="Media" onerror="this.style.display='none'"><div class="img-card-overlay"><a href="${proxyUrl}" class="img-card-btn">SAVE</a></div></div>`;
-          });
-        }
-
-        if (!hasDownloads) {
-          document.getElementById('error-msg').innerText = 'Server processed the link but found no downloadable media.';
-          errorBox.style.display = 'flex';
-          resultBox.style.display = 'none';
-          return;
-        }
-
-        toastMsg('Media ready — tap to download!');
-
+        qualityPanel.style.display = 'block';
+        toastMsg('Qualities loaded — choose one to download.');
       } catch (e) {
         loader.style.display = 'none'; btn.disabled = false;
-        let errMsg = e.message || 'Server error.';
-        if (e.name === 'AbortError') errMsg = 'Request timed out. Please check your connection and try again.';
-        document.getElementById('error-msg').innerText = errMsg;
+        document.getElementById('error-msg').innerText = e.message || 'Server error.';
+        errorBox.style.display = 'flex';
+      }
+    }
+
+    async function downloadSelectedQuality() {
+      const loader = document.getElementById('loader');
+      const errorBox = document.getElementById('error-box');
+      const resultBox = document.getElementById('result-box');
+      const dlBtn = document.getElementById('quality-download-btn');
+      const format_id = document.getElementById('quality-select').value;
+      if (!currentVideoUrl || !format_id) return;
+      errorBox.style.display = 'none';
+      dlBtn.disabled = true;
+      loader.style.display = 'flex';
+      setLoaderMsg('SUBMITTED', 'DOWNLOADING SELECTED QUALITY', 'DOWNLOAD PIPELINE', 'PROCESSING', 'Preparing Your Download');
+      try {
+        const addRes = await fetch(RENDER_BASE + '/api/add', {
+          method: 'POST', headers: {'Content-Type':'application/json'},
+          body: JSON.stringify({url: currentVideoUrl, format_id})
+        });
+        const addData = await addRes.json();
+        if (!addRes.ok) throw new Error(addData.detail || addData.error || 'Failed to start download.');
+        const result = await pollTaskStatus(addData.task_id, 600000);
+        loader.style.display = 'none';
+        dlBtn.disabled = false;
+        renderVideoMeta(result);
+        const mediaListDiv = document.getElementById('media-list');
+        mediaListDiv.innerHTML = '';
+        const directLink = result.direct_link;
+        if (directLink) {
+          const proxyUrl = `${PROXY_DL}?url=${encodeURIComponent(directLink)}&name=${encodeURIComponent((result.title || 'video') + '.mp4')}`;
+          const icon = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><path d="m7 11 5 5 5-5"/><path d="M5 21h14"/></svg>';
+          mediaListDiv.innerHTML = `<a href="${proxyUrl}" class="media-btn"><span class="mi">${icon}</span><span class="mt">Download ${result.selected_quality || 'Selected Quality'}</span></a>`;
+        }
+        resultBox.style.display = 'block';
+        toastMsg('Your selected video quality is ready!');
+      } catch (e) {
+        loader.style.display = 'none'; dlBtn.disabled = false;
+        document.getElementById('error-msg').innerText = e.message || 'Download failed.';
         errorBox.style.display = 'flex';
       }
     }
