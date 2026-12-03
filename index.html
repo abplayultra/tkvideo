@@ -101,6 +101,18 @@
       <button type="button" class="paste-btn" id="pasteBtn" onclick="pasteOrClear()">PASTE</button>
     </div>
 
+    <div class="quality-row" style="display:flex;align-items:center;gap:12px;margin:0 0 14px;">
+      <label for="quality" style="color:var(--mut);font-size:.82rem;font-weight:600;white-space:nowrap;">VIDEO QUALITY</label>
+      <select id="quality" style="flex:1;min-width:0;padding:11px 13px;border-radius:12px;border:1px solid var(--line);background:#151522;color:var(--txt);font:inherit;outline:none;">
+        <option value="best">Best Available (Auto)</option>
+        <option value="1080">1080p (if available)</option>
+        <option value="720">720p</option>
+        <option value="540">540p</option>
+        <option value="480">480p</option>
+        <option value="360">360p</option>
+      </select>
+    </div>
+
     <button class="dl-btn" id="submit-btn" onclick="downloadVideo()">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><path d="m7 11 5 5 5-5"/><path d="M5 21h14"/></svg>
       Download
@@ -282,7 +294,7 @@
         const addRes = await fetch(RENDER_BASE + '/api/add', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ url }),
+          body: JSON.stringify({ url, quality: document.getElementById('quality').value }),
           signal: addCtrl.signal
         });
         clearTimeout(addTid);
@@ -319,6 +331,10 @@
         };
         if (vTitle) { titleEl.textContent = vTitle; titleEl.style.display = 'block'; }
         if (vAuthor) { authorEl.textContent = vAuthor.startsWith('@') ? vAuthor : '@' + vAuthor; authorEl.style.display = 'block'; }
+        if (data.resolution) {
+          authorEl.textContent += (authorEl.textContent ? ' · ' : '') + data.resolution;
+          authorEl.style.display = 'block';
+        }
         if (avatar) { avatarEl.src = avatar; avatarEl.style.display = 'block'; }
         showCount(statLikes, '♥', data.like_count ?? meta.like_count);
         showCount(statComments, '▢', data.comment_count ?? meta.comment_count);

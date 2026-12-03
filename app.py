@@ -27,23 +27,42 @@ tasks: Dict[str, Dict[str, Any]] = {}
 
 class AddRequest(BaseModel):
     url: HttpUrl
+    quality: str = "best"
 
-def process_video(task_id: str, url: str):
+def process_video(task_id: str, url: str, quality: str = "best"):
     task = tasks[task_id]
     try:
         task["status"] = "processing"
         output_template = str(MEDIA_DIR / f"{task_id}.%(ext)s")
 
-        # Extract metadata and download a broadly compatible MP4 when available.
+        # Prefer a video+audio combination at the requested height. Fall back
+        # to a single-file MP4/compatible format if FFmpeg or separate streams
+        # are unavailable on the host.
+        allowed = {"best": None, "1080": 1080, "720": 720, "540": 540, "480": 480, "360": 360}
+        height = allowed.get(str(quality), None)
+        if height:
+            fmt = (
+                f"bestvideo[height<={height}]+bestaudio/"
+                f"best[height<={height}][ext=mp4]/"
+                f"best[height<={height}]/best"
+            )
+        else:
+            fmt = "bestvideo+bestaudio/best[ext=mp4]/best"
         options = {
             "outtmpl": output_template,
-            "format": "best[ext=mp4]/best",
+            "format": fmt,
             "noplaylist": True,
             "quiet": True,
             "no_warnings": True,
             "restrictfilenames": True,
             "merge_output_format": "mp4",
-            "max_filesize": 1024 * 1024 * 1024,  # 1 GB safety limit
+            "concurrent_fragment_downloads": 4,
+            "fragment_retries": 5,
+            "retries": 3,
+            "extractor_retries": 2,
+            "socket_timeout": 20,
+            "cachedir": False,
+            "max_filesize": 1024 * 1024 * 1024,
         }
 
         with yt_dlp.YoutubeDL(options) as ydl:
@@ -84,6 +103,12 @@ def process_video(task_id: str, url: str):
             "like_count": like_count,
             "comment_count": comment_count,
             "view_count": view_count,
+            "duration": info.get("duration"),
+            "quality": quality,
+            "resolution": info.get("resolution") or (
+                f"{info.get('width')}x{info.get('height')}"
+                if info.get("width") and info.get("height") else ""
+            ),
             "files": [{
                 "name": video_path.name,
                 "link": f"/api/media/{video_path.name}"
@@ -111,14 +136,19 @@ def server_status():
 @app.post("/api/add")
 def add_video(payload: AddRequest):
     url = str(payload.url)
-    if not url.startswith(("https://www.youtube.com/", "https://youtube.com/",
-                           "https://youtu.be/", "https://www.tiktok.com/",
-                           "https://tiktok.com/")):
-        raise HTTPException(status_code=400, detail="Only supported YouTube and TikTok URLs are accepted.")
+    host = (payload.url.host or "").lower()
+    allowed_host = (
+        host == "youtu.be" or host.endswith("youtube.com") or
+        host.endswith("youtube-nocookie.com") or
+        host == "tiktok.com" or host.endswith(".tiktok.com")
+    )
+    if not allowed_host:
+        raise HTTPException(status_code=400, detail="Only YouTube and TikTok video links are supported.")
+    quality = payload.quality if payload.quality in {"best", "1080", "720", "540", "480", "360"} else "best"
 
     task_id = uuid.uuid4().hex
     tasks[task_id] = {"status": "pending"}
-    thread = threading.Thread(target=process_video, args=(task_id, url), daemon=True)
+    thread = threading.Thread(target=process_video, args=(task_id, url, quality), daemon=True)
     thread.start()
     return {"task_id": task_id, "status": "pending"}
 

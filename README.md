@@ -37,3 +37,9 @@ The frontend currently looks for `data.title`, `data.author`, `data.thumbnail`, 
 - Platform changes can cause yt-dlp extraction to stop working; keep yt-dlp updated.
 - Download only videos you own or have permission to download, and follow each platform's terms.
 - This starter does not bypass private accounts, DRM, login walls, or other access controls.
+
+
+## YouTube / TikTok quality update
+The page now includes Auto, 1080p, 720p, 540p, 480p and 360p choices. A selected size is a maximum target: if the source does not offer that resolution, yt-dlp falls back to the best available lower/compatible format. The backend prefers combining separate video/audio streams and merges to MP4 when FFmpeg is available; it falls back to a compatible single-file format otherwise.
+
+If YouTube responds with a sign-in / bot verification challenge, the service reports the extraction error. Quality settings cannot fix platform access challenges. Some TikTok links may also be unavailable due to region, privacy, or platform restrictions.
