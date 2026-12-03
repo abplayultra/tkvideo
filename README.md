@@ -1,20 +1,16 @@
-# AB PLAY DN Quality Select Compatibility Update (v1.2.0)
+# AB PLAY DN — YouTube extraction compatibility update
 
-## What this update does
-- Keeps the quality-selection frontend and real format list when the source allows format extraction.
-- If YouTube specifically blocks the metadata-only quality scan with its bot/login check, displays a `Best available · automatic` fallback option.
-- The fallback uses the previous backend's `best[ext=mp4]/best` selection behavior.
-- Keeps TikTok and the existing profile/engagement metadata display fields.
-- Does not use browser cookies, passwords, login sessions, or bypass private/DRM/access controls.
-
-## Important limitation
-The fallback is not a fix for YouTube blocking the Render datacenter IP. YouTube may also refuse the actual download request. If that happens, the backend cannot provide the video from that server; use an authorized source/API or a hosting environment that the platform permits.
+## What changed
+- Installs `yt-dlp[default]`, which includes yt-dlp's EJS support components.
+- Installs Deno in the Render build environment; current yt-dlp uses a supported JavaScript runtime for full YouTube extraction.
+- Enables IPv4 as a network compatibility fallback.
+- Shows a clearer message when YouTube refuses a request with an anti-bot/login check.
+- Keeps the existing TikTok/YouTube quality-selection API and frontend.
 
 ## Deploy
-1. Extract the ZIP.
-2. Replace `app.py`, `requirements.txt`, and `render.yaml` in the backend repository.
-3. Keep/replace the frontend `index.html` in the website repository with this ZIP's `index.html` so it sends `format_id` to `/api/add`.
-4. In Render, deploy the latest commit and wait for `Live`.
-5. Check `https://YOUR-SERVICE.onrender.com/` and confirm version `1.2.0`.
+1. Replace `app.py`, `requirements.txt`, and `render.yaml` in the Render backend repository.
+2. Keep `index.html` in the website repository (only replace it if you need the quality-select frontend from this ZIP).
+3. Trigger **Manual Deploy → Deploy latest commit** in Render.
 
-Do not upload browser cookies or account credentials. Download only content you own or have permission to download.
+## Important limitation
+This update improves yt-dlp's YouTube JavaScript extraction support, but it cannot guarantee that YouTube will allow requests from Render's datacenter IP. The `Sign in to confirm you're not a bot` response can still occur for some videos or at some times. Do not commit or share browser cookies, session tokens, or passwords.

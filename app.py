@@ -15,7 +15,7 @@ APP_DIR = Path(__file__).parent
 MEDIA_DIR = APP_DIR / "media"
 MEDIA_DIR.mkdir(exist_ok=True)
 
-app = FastAPI(title="AB PLAY DN API", version="1.2.0")
+app = FastAPI(title="AB PLAY DN API", version="1.1.0")
 app.add_middleware(
     CORSMiddleware,
     allow_origins=["*"],  # For production, replace * with your website origin.
@@ -137,23 +137,19 @@ def process_video(task_id: str, url: str, selected_format_id: Optional[str]):
             "max_filesize": 1024 * 1024 * 1024,  # 1 GB safety limit
         })
 
-        info = {}
-        if selected_format_id == "best_auto":
-            # Preserve the old backend's simple best-available extraction.
-            # No cookies, login credentials, or access-control bypass is used.
-            opts["format"] = "best[ext=mp4]/best"
+        # Re-check the requested format against the current source formats.
+        with yt_dlp.YoutubeDL(base_ydl_options()) as ydl:
+            info = ydl.extract_info(url, download=False)
+        choices = available_formats(info)
+        choice = next((x for x in choices if x["format_id"] == selected_format_id), None) if selected_format_id else None
+        if not choice:
+            raise RuntimeError("Selected quality is no longer available. Please check qualities again.")
+        if choice["height"] == 0:
+            opts["format"] = selected_format_id
+        elif choice["has_audio"]:
+            opts["format"] = selected_format_id
         else:
-            # Re-check a user-selected format against current public formats.
-            with yt_dlp.YoutubeDL(base_ydl_options()) as ydl:
-                info = ydl.extract_info(url, download=False)
-            choices = available_formats(info)
-            choice = next((x for x in choices if x["format_id"] == selected_format_id), None) if selected_format_id else None
-            if not choice:
-                raise RuntimeError("Selected quality is no longer available. Please check qualities again.")
-            if choice["height"] == 0 or choice["has_audio"]:
-                opts["format"] = selected_format_id
-            else:
-                opts["format"] = f"{selected_format_id}+bestaudio/best"
+            opts["format"] = f"{selected_format_id}+bestaudio/best"
 
         with yt_dlp.YoutubeDL(opts) as ydl:
             downloaded_info = ydl.extract_info(url, download=True)
@@ -170,7 +166,7 @@ def process_video(task_id: str, url: str, selected_format_id: Optional[str]):
             "files": [{"name": media_path.name, "link": f"/api/media/{media_path.name}"}],
             "direct_link": f"/api/media/{media_path.name}",
             "url": url,
-            "selected_quality": (choice["label"] if selected_format_id != "best_auto" else "Best available · automatic"),
+            "selected_quality": choice["label"],
         }
         task["status"] = "completed"
     except Exception as exc:
@@ -180,7 +176,7 @@ def process_video(task_id: str, url: str, selected_format_id: Optional[str]):
 
 @app.get("/")
 def root():
-    return {"name": "AB PLAY DN API", "status": "online", "version": "1.2.0",
+    return {"name": "AB PLAY DN API", "status": "online", "version": "1.1.0",
             "endpoints": ["/api/server_status", "/api/formats", "/api/add", "/api/status/{task_id}"]}
 
 @app.get("/api/server_status")
@@ -203,33 +199,15 @@ def get_formats(payload: FormatsRequest):
         raise
     except Exception as exc:
         message = str(exc)
-        # Compatibility fallback: keep the former one-step best-available
-        # download path selectable when YouTube refuses a metadata-only scan.
-        # This does not bypass YouTube restrictions; the subsequent download
-        # may still be refused by the source or datacenter IP.
-        is_youtube = "youtube.com" in url or "youtu.be" in url
-        is_bot_check = (
-            "Sign in to confirm" in message
-            or "not a bot" in message.lower()
-            or "LOGIN_REQUIRED" in message
-        )
-        if is_youtube and is_bot_check:
-            fallback = [{
-                "format_id": "best_auto",
-                "height": None,
-                "label": "Best available · automatic (YouTube fallback)",
-                "ext": "mp4",
-                "has_audio": True,
-                "filesize": None,
-            }]
-            return {
-                "title": "YouTube video", "author": "", "uploader": "",
-                "thumbnail": "", "description": "", "profile_image": "",
-                "like_count": None, "comment_count": None, "view_count": None,
-                "formats": fallback, "status": "ready",
-                "notice": "YouTube blocked the quality scan. Best-available fallback selected; download may also be blocked.",
-            }
-        detail = f"Could not read video qualities: {message[:350]}"
+        if "Sign in to confirm" in message or "not a bot" in message.lower() or "LOGIN_REQUIRED" in message:
+            detail = (
+                "YouTube is currently refusing this server request (anti-bot/login check). "
+                "Deno and the latest yt-dlp are enabled, but some videos or server IPs may still be blocked. "
+                "Try again later or use a video that is publicly playable without sign-in. "
+                "Do not upload browser cookies or passwords to this service."
+            )
+        else:
+            detail = f"Could not read video qualities: {message[:350]}"
         raise HTTPException(status_code=422, detail=detail)
 
 @app.post("/api/add")
