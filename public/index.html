@@ -28,6 +28,9 @@ small{color:var(--mute);display:block}
     <input id="user" placeholder="Tomar naam" maxlength="30">
     <input id="rname" placeholder="Room er naam" maxlength="30">
     <button id="create">Create custom room</button>
+    <button id="test">Voice test koro</button>
+    <p id="status" role="status"></p>
+    <audio id="play" controls hidden></audio>
     <h2>Live rooms</h2>
     <div id="rooms"></div>
   </section>
@@ -143,6 +146,39 @@ socket.on('rooms', rooms => {
   }));
   if (!rooms.length) $('rooms').textContent = 'Ekhon kono live room nei. Tumi ekta banao.';
 });
+
+// naam ar room er naam ei browser e save thake
+for (const id of ['user', 'rname']) {
+  try { $(id).value = localStorage.getItem(id) || ''; } catch {}
+  $(id).oninput = () => { try { localStorage.setItem(id, $(id).value); } catch {} };
+}
+
+// 4 second record kore abar shonay
+$('test').onclick = async () => {
+  let mic;
+  $('test').disabled = true;
+  try {
+    mic = await navigator.mediaDevices.getUserMedia({ audio: true });
+    const rec = new MediaRecorder(mic), parts = [];
+    rec.ondataavailable = e => parts.push(e.data);
+    rec.onstop = () => {
+      mic.getTracks().forEach(t => t.stop());
+      URL.revokeObjectURL($('play').src);
+      $('play').src = URL.createObjectURL(new Blob(parts, { type: rec.mimeType }));
+      $('play').hidden = false;
+      $('play').play().catch(() => {});
+      $('status').textContent = 'Nijer kotha shunte pele mic thik ache.';
+      $('test').disabled = false;
+    };
+    rec.start();
+    $('status').textContent = '4 second kotha bolo...';
+    setTimeout(() => rec.stop(), 4000);
+  } catch {
+    mic?.getTracks().forEach(t => t.stop());
+    $('status').textContent = 'Mic pawa jayni. Browser e mic permission Allow koro.';
+    $('test').disabled = false;
+  }
+};
 
 $('create').onclick = () => enter('create', { name: $('rname').value });
 $('exit').onclick = () => { socket.emit('leave'); back(); };
