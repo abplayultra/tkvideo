@@ -47,6 +47,7 @@ const $ = id => document.getElementById(id);
 const socket = io();
 const peers = {};
 let stream, busy = false;
+const MIC = { echoCancellation: true, noiseSuppression: true, autoGainControl: true, channelCount: 1 };
 
 const el = (tag, text, cls) => {
   const e = document.createElement(tag);
@@ -60,7 +61,7 @@ async function enter(event, data) {
   busy = true;
   stopTest();
   try {
-    stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } });
+    stream = await navigator.mediaDevices.getUserMedia({ audio: MIC });
   } catch {
     busy = false;
     return alert('Mic permission dao. Site ta HTTPS ba localhost e khulte hobe.');
@@ -168,7 +169,7 @@ $('test').onclick = async () => {
   const mine = test = { ctx: new AudioContext() };
   $('test').textContent = 'Test bondho koro';
   try {
-    const mic = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false } });
+    const mic = await navigator.mediaDevices.getUserMedia({ audio: MIC });
     if (test !== mine) return mic.getTracks().forEach(t => t.stop());
     mine.mic = mic;
     const delay = mine.ctx.createDelay(2);
