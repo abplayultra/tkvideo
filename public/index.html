@@ -30,7 +30,6 @@ small{color:var(--mute);display:block}
     <button id="create">Create custom room</button>
     <button id="test">Voice test koro</button>
     <p id="status" role="status"></p>
-    <audio id="play" controls hidden></audio>
     <h2>Live rooms</h2>
     <div id="rooms"></div>
   </section>
@@ -59,6 +58,7 @@ const el = (tag, text, cls) => {
 async function enter(event, data) {
   if (busy) return;
   busy = true;
+  stopTest();
   try {
     stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } });
   } catch {
@@ -153,30 +153,31 @@ for (const id of ['user', 'rname']) {
   $(id).oninput = () => { try { localStorage.setItem(id, $(id).value); } catch {} };
 }
 
-// 4 second record kore abar shonay
+// voice test: ja bolbe 1 second por shunbe
+let test = null;
+function stopTest() {
+  if (!test) return;
+  test.mic?.getTracks().forEach(t => t.stop());
+  test.ctx.close();
+  test = null;
+  $('test').textContent = 'Voice test koro';
+  $('status').textContent = '';
+}
 $('test').onclick = async () => {
-  let mic;
-  $('test').disabled = true;
+  if (test) return stopTest();
+  const mine = test = { ctx: new AudioContext() };
+  $('test').textContent = 'Test bondho koro';
   try {
-    mic = await navigator.mediaDevices.getUserMedia({ audio: true });
-    const rec = new MediaRecorder(mic), parts = [];
-    rec.ondataavailable = e => parts.push(e.data);
-    rec.onstop = () => {
-      mic.getTracks().forEach(t => t.stop());
-      URL.revokeObjectURL($('play').src);
-      $('play').src = URL.createObjectURL(new Blob(parts, { type: rec.mimeType }));
-      $('play').hidden = false;
-      $('play').play().catch(() => {});
-      $('status').textContent = 'Nijer kotha shunte pele mic thik ache.';
-      $('test').disabled = false;
-    };
-    rec.start();
-    $('status').textContent = '4 second kotha bolo...';
-    setTimeout(() => rec.stop(), 4000);
+    const mic = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false } });
+    if (test !== mine) return mic.getTracks().forEach(t => t.stop());
+    mine.mic = mic;
+    const delay = mine.ctx.createDelay(2);
+    delay.delayTime.value = 1;
+    mine.ctx.createMediaStreamSource(mic).connect(delay).connect(mine.ctx.destination);
+    $('status').textContent = 'Kotha bolo, 1 second por shunbe. Headphone use koro.';
   } catch {
-    mic?.getTracks().forEach(t => t.stop());
+    stopTest();
     $('status').textContent = 'Mic pawa jayni. Browser e mic permission Allow koro.';
-    $('test').disabled = false;
   }
 };
 
